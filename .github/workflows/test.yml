@@ -10,11 +10,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # GitHub's hosted macOS runners are often unavailable ("not acquired ... capacity constraints"),
+        # and a job that never gets a runner fails the run. So pushes and pull requests test on Linux and
+        # Windows; macOS is added when the workflow is started by hand (Actions > test > Run workflow).
+        os: ${{ github.event_name == 'workflow_dispatch'
+          && fromJSON('["ubuntu-latest", "windows-latest", "macos-latest"]')
+          || fromJSON('["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
-    # GitHub's hosted macOS runners are often unavailable ("not acquired ... capacity constraints").
-    # The macOS job still runs when a runner is free, but a missing runner does not fail the whole run.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
