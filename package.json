@@ -58,7 +58,7 @@
         "vscode:prepublish": "npm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "test": "npm run compile && node --test test/*.test.js",
+        "test": "npm run compile && node --test test/extension.test.js",
         "package": "vsce package"
     },
     "devDependencies": {
