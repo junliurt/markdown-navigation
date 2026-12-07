@@ -1,8 +1,10 @@
 .vscode/**
 .vscode-test/**
-out/test/**
+.github/**
+test/**
 out/**/*.map
 src/**
 .gitignore
 tsconfig.json
-vsc-extension-quickstart.md
+package-lock.json
+resources/screenshot*.png

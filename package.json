@@ -1,63 +1,70 @@
 {
-    "name": "markdown-navigation",
-    "displayName": "Markdown Navigation",
-    "description": "Auto genreate markdown navigation panel to the activity bar.",
-    "version": "1.0.3",
+    "name": "markdown-navigation-continued",
+    "displayName": "Markdown Navigation (Continued)",
+    "description": "Clean, clickable heading panel for Markdown files, without the # marks. Works in the text editor and in VS Code's visual Markdown Editor. A maintained fork of AlanWalk's Markdown Navigation.",
+    "version": "2.0.0",
     "icon": "resources/icon.png",
     "license": "MIT",
-    "publisher": "AlanWalk",
+    "publisher": "junliurt",
     "author": {
-        "email": "alanwalk93@gmail.com",
-        "name": "Alan Walk",
-        "url": "https://alanwalk.github.io/"
+        "name": "junliurt",
+        "url": "https://github.com/junliurt"
     },
-    "homepage": "https://github.com/AlanWalk/markdown-navigation",
+    "contributors": [
+        {
+            "name": "Alan Walk",
+            "url": "https://alanwalk.github.io/"
+        }
+    ],
+    "homepage": "https://github.com/junliurt/markdown-navigation#readme",
     "repository": {
         "type": "git",
-        "url": "https://github.com/AlanWalk/markdown-navigation.git"
+        "url": "https://github.com/junliurt/markdown-navigation.git"
     },
     "bugs": {
-        "url": "https://github.com/AlanWalk/markdown-navigation/issues"
+        "url": "https://github.com/junliurt/markdown-navigation/issues"
     },
     "keywords": [
         "markdown",
         "toc",
         "navigation",
-        "markdowntoc",
-        "markdownnavigation"
+        "outline",
+        "headings",
+        "markdown editor"
     ],
     "engines": {
-        "vscode": "^1.22.0"
+        "vscode": "^1.67.0"
     },
     "categories": [
         "Other"
     ],
     "activationEvents": [
-        "onLanguage:markdown"
+        "onLanguage:markdown",
+        "onView:markdownNavigationContinued"
     ],
+    "main": "./out/extension",
     "contributes": {
         "views": {
             "explorer": [
                 {
-                    "id": "MarkdownNavigation",
+                    "id": "markdownNavigationContinued",
                     "name": "%markdown_navigation_view_name%",
-                    "when": "resourceLangId == 'markdown'"
+                    "when": "resourceLangId == 'markdown' || resourceExtname == '.md' || resourceExtname == '.markdown'"
                 }
             ]
         }
     },
-    "main": "./out/extension",
     "scripts": {
         "vscode:prepublish": "npm run compile",
         "compile": "tsc -p ./",
         "watch": "tsc -watch -p ./",
-        "postinstall": "node ./node_modules/vscode/bin/install",
-        "test": "npm run compile && node ./node_modules/vscode/bin/test"
+        "test": "npm run compile && node --test test/*.test.js",
+        "package": "vsce package"
     },
     "devDependencies": {
-        "typescript": "^2.6.1",
-        "vscode": "^1.1.6",
-        "@types/node": "^7.0.43",
-        "@types/mocha": "^2.2.42"
+        "@types/node": "^18.19.0",
+        "@types/vscode": "~1.67.0",
+        "@vscode/vsce": "^3.0.0",
+        "typescript": "^5.4.0"
     }
 }

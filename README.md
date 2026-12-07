@@ -1,44 +1,55 @@
-# Markdown Navigation
+# Markdown Navigation (Continued)
 
-<!-- TOC -->
+A side panel that lists the headings of the Markdown file you are reading, as clean, clickable text
+(no `#` / `##` marks), like the outline in Typora. Click a heading to jump to it.
 
-- [Markdown Navigation](#markdown-navigation)
-    - [Features](#features)
-    - [Installation](#installation)
-    - [Usage](#usage)
-    - [What's New?](#whats-new)
-    - [Question](#question)
-    - [License](#license)
-    - [Links](#links)
-
-<!-- /TOC -->
-
-## Features
-Auto generate markdown navigation panel to the activity bar.
+This is a maintained fork of [AlanWalk/markdown-navigation](https://github.com/AlanWalk/markdown-navigation)
+(MIT), which was last released in 2018 and is now archived. All credit for the original idea and code goes to Alan Walk.
 
 ![screenshot](./resources/screenshot.png)
 
-## Installation
-```
-ext install markdown-navigation
-```
+## Why this fork?
+
+VS Code's built-in **Outline** view shows Markdown headings with their `#` marks
+(`## 1. Setup`, `### 1.1 Install`). That has been requested as a change since 2018
+([microsoft/vscode#53992](https://github.com/microsoft/vscode/issues/53992)) and is still open.
+The original Markdown Navigation extension showed clean headings, but it no longer worked well with current VS Code.
+
+## What's new in this fork
+
+| | Original 1.0.3 | This fork |
+|---|---|---|
+| Works in VS Code's visual **Markdown Editor** (custom editor) | No: panel empty, clicking a heading threw an error | Yes: list filled, click jumps to the heading |
+| When the panel refreshes | Only on save / open | Also on tab switch and while typing (debounced) |
+| `---` horizontal rule after a blank line | Shown as an empty heading | Ignored (it is not a heading) |
+| Heading text | Raw: `[text](link)`, `**bold**`, `` `code` `` | Clean: `text`, `bold`, `code` |
+| Panel when a non-Markdown file is in front | Kept the old list | Emptied; a webview, terminal or chat in front keeps the list |
+| Tooling | TypeScript 2.6, deprecated `vscode` npm package | TypeScript 5 (strict), `@types/vscode`, `@vscode/vsce`, tests on plain Node |
 
 ## Usage
-- Just open markdown document.
-- Navigation will auto update on document file saved.
 
-## What's New?
-[CHANGELOG](https://github.com/AlanWalk/markdown-navigation/blob/master/CHANGELOG.md)
+1. Open a `.md` file, in the text editor or in the Markdown Editor.
+2. In the Explorer side bar, expand **Markdown Navigation**.
+3. Click a heading to jump to it.
 
-## Question
-If you have any question, you can contact with me: 
-- Mail : [alanwalk93@gmail.com](mailto:alanwalk93@gmail.com)
-- Twitter : [@AlanWalk93](https://twitter.com/AlanWalk93)
-- Github : [AlanWalk](https://github.com/AlanWalk)
+Tip: if you also use the built-in **Outline**, you can hide its "abc" icons with the setting
+`outline.icons` (Outline: Icons). The `#` marks there cannot be switched off by a setting; see the issue above.
+
+## Limits
+
+- This is a separate panel. It does not change VS Code's built-in Outline view.
+- Headings are found line by line (ATX `#` headings and setext `===` / `---` headings, skipping fenced code blocks).
+  It is not a full CommonMark parser: for example, headings inside HTML blocks are still listed.
+- Requires VS Code 1.67 or later (the tab API).
+
+## Build from source
+
+```bash
+npm install
+npm test          # compile + unit tests (no VS Code needed)
+npx vsce package  # builds a .vsix you can install with "Extensions: Install from VSIX..."
+```
 
 ## License
-The package is Open Source Software released under the [License](LICENSE). It's developed by AlanWalk.
 
-## Links
-- [Source Code](https://github.com/AlanWalk/Markdown-Navigation)
-- [Market](https://marketplace.visualstudio.com/items/AlanWalk.markdown-navigation)
+MIT. See [LICENSE](LICENSE). Original work © 2018 Alan Walk; changes in this fork © 2026 the fork's contributors.

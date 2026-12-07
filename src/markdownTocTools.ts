@@ -3,51 +3,162 @@
 import * as vscode from 'vscode';
 import { CodeBlockChecker } from './codeBlockChecker';
 import { MarkdownHeader } from './markdownHeader';
-import { MarkdownHeaderProvider } from './markdownHeaderProvider'
+import { MarkdownHeaderProvider } from './markdownHeaderProvider';
 
 const REGEXP_HEADER = /^(\#{1,6})\s*(.+)/;
 const REGEXP_SPECIAL_HEADER_1 = /^=+$/;
 const REGEXP_SPECIAL_HEADER_2 = /^-+$/;
+// A line that cannot be the text of a setext heading: list item, quote, table row.
+const REGEXP_NOT_SETEXT_TEXT = /^\s*([-*+>|]|\d+\.)\s/;
+const REGEXP_MARKDOWN_EXT = /\.(md|mkd|mkdn|mdwn|mdown|markdown|markdn|mdtxt|mdtext)$/i;
+
+/** The heading text as a reader sees it: `[text](link)` -> `text`, no `**`, `__`, backticks or closing `#`s. */
+export function cleanTitle(text: string): string {
+    return text
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/\*\*|__|`/g, '')
+        .replace(/\s+#+\s*$/, '')
+        .trim();
+}
+
+/** The markdown file whose headings the panel shows. `viewType` is set when a custom editor shows it. */
+interface Source {
+    uri: vscode.Uri;
+    viewType: string | undefined;
+    viewColumn: vscode.ViewColumn | undefined;
+}
 
 export class MarkdownTocTools {
-    constructor(private markdownHeaderProvider : MarkdownHeaderProvider) {}
+    private current: Source | undefined;
+    private updateId = 0;
+    private changeTimer: ReturnType<typeof setTimeout> | undefined;
 
-    public updateToc() {
-        let headerList = this.GetHeaderList();
-        this.markdownHeaderProvider.SetHeaderList(headerList);
+    constructor(private markdownHeaderProvider: MarkdownHeaderProvider) { }
+
+    /**
+     * Which markdown file is in front? Reads the active editor TAB rather than activeTextEditor,
+     * so it also works for the visual "Markdown Editor" (a custom text editor).
+     *   Source & { doc }  a markdown file
+     *   null              a non-markdown file is in front -> empty list
+     *   undefined         something else (webview, terminal, chat, ...) -> keep the current list
+     */
+    private async findSource(): Promise<(Source & { doc: vscode.TextDocument }) | null | undefined> {
+        const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+        const input = tab?.input;
+        const isCustom = input instanceof vscode.TabInputCustom;
+        const isText = input instanceof vscode.TabInputText;
+        if (!tab || !(isCustom || isText)) {
+            return undefined;
+        }
+        const uri = (input as vscode.TabInputCustom | vscode.TabInputText).uri;
+        let doc = vscode.workspace.textDocuments.find(d => d.uri.toString() === uri.toString());
+        const isMarkdown = (doc && doc.languageId === 'markdown') || REGEXP_MARKDOWN_EXT.test(uri.path);
+        if (!isMarkdown) {
+            return null;
+        }
+        if (!doc) {
+            try {
+                doc = await vscode.workspace.openTextDocument(uri);
+            } catch {
+                return undefined;
+            }
+        }
+        return {
+            uri,
+            viewType: isCustom ? (input as vscode.TabInputCustom).viewType : undefined,
+            viewColumn: tab.group.viewColumn,
+            doc
+        };
     }
 
-    private GetHeaderList() : MarkdownHeader[] {
-        let headerList = [];
-        if (vscode.window.activeTextEditor) {
-            let doc = vscode.window.activeTextEditor.document;
-            if (doc.languageId == "markdown") {
-                let codeBlockChecker = new CodeBlockChecker();
-        
-                for (let lineNum = 0; lineNum < doc.lineCount; ++lineNum) {
-                    let lineText = doc.lineAt(lineNum).text
-        
-                    // Skip CodeBlock
-                    if (codeBlockChecker.pushAndCheck(lineText)) continue;
-                    
-                    // Special Header
-                    if (lineNum > 0) {
-                        let lastLineNum = lineNum - 1
-                        let lastLineText = doc.lineAt(lastLineNum).text
-                        if (lineText.match(REGEXP_SPECIAL_HEADER_1)) {
-                            headerList.push(new MarkdownHeader(lastLineText, lastLineNum, 1));
-                            continue;
-                        }else if (lineText.match(REGEXP_SPECIAL_HEADER_2)) {
-                            headerList.push(new MarkdownHeader(lastLineText, lastLineNum, 2));
-                            continue;
-                        }
-                    }
-        
-                    let headerResult = lineText.match(REGEXP_HEADER);
-                    if (headerResult) {
-                        headerList.push(new MarkdownHeader(headerResult[2], lineNum, headerResult[1].length));
-                    }
+    public async updateToc(): Promise<void> {
+        const id = ++this.updateId;
+        const source = await this.findSource();
+        if (id !== this.updateId || source === undefined) {
+            return; // a newer update started, or nothing relevant is in front
+        }
+        if (source === null) {
+            this.current = undefined;
+            this.markdownHeaderProvider.SetHeaderList([]);
+            return;
+        }
+        this.current = { uri: source.uri, viewType: source.viewType, viewColumn: source.viewColumn };
+        this.markdownHeaderProvider.SetHeaderList(MarkdownTocTools.GetHeaderList(source.doc));
+    }
+
+    /** Refresh while typing, only for the file shown in the panel (debounced). */
+    public onDocumentChanged(event: vscode.TextDocumentChangeEvent) {
+        if (!this.current || event.document.uri.toString() !== this.current.uri.toString()) {
+            return;
+        }
+        if (this.changeTimer) {
+            clearTimeout(this.changeTimer);
+        }
+        this.changeTimer = setTimeout(() => { void this.updateToc(); }, 400);
+    }
+
+    /** Jump to a heading in the file the panel shows, in a text editor or in a custom (Markdown) editor. */
+    public async revealLine(lineNum: number): Promise<void> {
+        const cur = this.current;
+        if (!cur) {
+            return;
+        }
+        const selection = new vscode.Selection(lineNum, 0, lineNum, 0);
+        if (!cur.viewType) {
+            const editor = vscode.window.visibleTextEditors.find(e => e.document.uri.toString() === cur.uri.toString());
+            if (editor) {
+                editor.selection = selection;
+                editor.revealRange(selection, vscode.TextEditorRevealType.AtTop);
+                return;
+            }
+        }
+        // Custom editor (or a text editor that is no longer visible): ask VS Code to show
+        // this file in the same kind of editor, at that line.
+        await vscode.commands.executeCommand('vscode.openWith', cur.uri, cur.viewType ?? 'default', {
+            viewColumn: cur.viewColumn,
+            selection,
+            preserveFocus: true
+        });
+    }
+
+    public dispose() {
+        if (this.changeTimer) {
+            clearTimeout(this.changeTimer);
+        }
+    }
+
+    public static GetHeaderList(doc: Pick<vscode.TextDocument, 'lineCount' | 'lineAt'>): MarkdownHeader[] {
+        const headerList: MarkdownHeader[] = [];
+        const codeBlockChecker = new CodeBlockChecker();
+
+        for (let lineNum = 0; lineNum < doc.lineCount; ++lineNum) {
+            const lineText = doc.lineAt(lineNum).text;
+
+            // Skip code blocks
+            if (codeBlockChecker.pushAndCheck(lineText)) {
+                continue;
+            }
+
+            // Setext heading (text underlined with === or ---). Only if the line above is plain text:
+            // a "---" under a blank line, a "#" heading, a list item or a table row is a horizontal rule.
+            if (lineNum > 0) {
+                const lastLineNum = lineNum - 1;
+                const lastLineText = doc.lineAt(lastLineNum).text;
+                const lastIsText = lastLineText.trim() !== ''
+                    && !REGEXP_HEADER.test(lastLineText)
+                    && !REGEXP_NOT_SETEXT_TEXT.test(lastLineText);
+                if (lastIsText && REGEXP_SPECIAL_HEADER_1.test(lineText)) {
+                    headerList.push(new MarkdownHeader(cleanTitle(lastLineText), lastLineNum, 1));
+                    continue;
+                } else if (lastIsText && REGEXP_SPECIAL_HEADER_2.test(lineText)) {
+                    headerList.push(new MarkdownHeader(cleanTitle(lastLineText), lastLineNum, 2));
+                    continue;
                 }
+            }
+
+            const headerResult = lineText.match(REGEXP_HEADER);
+            if (headerResult) {
+                headerList.push(new MarkdownHeader(cleanTitle(headerResult[2]), lineNum, headerResult[1].length));
             }
         }
         return headerList;
