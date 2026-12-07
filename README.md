@@ -3,6 +3,8 @@
 A side panel that lists the headings of the Markdown file you are working on as clean, clickable text,
 without the `#` / `##` marks. Click a heading to jump to it.
 
+![Markdown Navigation (Enhanced): the heading panel next to a Markdown file, highlighting the section the cursor is in](resources/screenshot.png)
+
 This is an **independent fork** of [AlanWalk/markdown-navigation](https://github.com/AlanWalk/markdown-navigation)
 (MIT licence). It is not affiliated with the original author. All credit for the original idea and code goes to Alan Walk.
 The original was last released in April 2018 (version 1.0.3), and its GitHub repository has been archived since 2019.

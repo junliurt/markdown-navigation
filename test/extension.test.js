@@ -226,3 +226,16 @@ test('panel: sends headings and highlight to the page, and clicks come back as j
     receive({ type: 'reveal', line: 'x' });                   // ignored: not a line number
     assert.deepStrictEqual(revealed, [13]);
 });
+
+test('opening a file: the cursor section is highlighted when the cursor is on screen, else the top of the view', async () => {
+    const run = async (cursorLine, visible) => {
+        const { sink, tools } = setup();
+        state.textDocuments = [mdDoc];
+        state.visibleTextEditors = [{ document: mdDoc, selection: { active: { line: cursorLine } }, visibleRanges: [visible], revealRange() { } }];
+        state.activeTab = { input: new vscode.TabInputText(mdUri), group: { viewColumn: 1 } };
+        await tools.updateToc();
+        return sink.active;
+    };
+    assert.strictEqual(await run(15, { start: { line: 0 }, end: { line: 30 } }), 13);   // cursor visible -> its section
+    assert.strictEqual(await run(2, { start: { line: 21 }, end: { line: 30 } }), 20);   // cursor off screen -> top of view
+});

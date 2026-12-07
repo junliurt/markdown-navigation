@@ -140,14 +140,25 @@ export class MarkdownTocTools {
         this.sink.setActive(this.activeHeading);
     }
 
-    /** Top of the visible area of the current file in a text editor, if it is shown in one. */
+    /**
+     * Where the user is in the current file, if a text editor shows it: the cursor line when the cursor is
+     * on screen (e.g. a file opened at a search result), otherwise the top of the visible area.
+     */
     private textEditorPosition(): number | undefined {
         if (!this.current || this.current.viewType) {
             return undefined;
         }
         const uri = this.current.uri.toString();
         const editor = vscode.window.visibleTextEditors.find(e => e.document.uri.toString() === uri);
-        return editor?.visibleRanges?.[0]?.start.line ?? editor?.selection?.active.line;
+        if (!editor) {
+            return undefined;
+        }
+        const cursor = editor.selection?.active.line;
+        const ranges = editor.visibleRanges ?? [];
+        if (cursor !== undefined && ranges.some(r => r.start.line <= cursor && cursor <= (r.end?.line ?? r.start.line))) {
+            return cursor;
+        }
+        return ranges[0]?.start.line ?? cursor;
     }
 
     private isCurrent(uri: vscode.Uri): boolean {
