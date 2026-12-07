@@ -2,6 +2,16 @@
 
 All notable changes to this extension are documented in this file.
 
+## [2.1.1] - 2026-12-07
+
+### Fixed
+- When a file is opened (for example at a search result), the section of the cursor is highlighted if the cursor is
+  on screen; otherwise the section at the top of the visible area.
+
+### Changed
+- README: screenshot, and why this fork exists.
+- Package details: author and homepage.
+
 ## [2.1.0] - 2026-12-07
 
 ### Added

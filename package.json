@@ -2,7 +2,7 @@
     "name": "markdown-navigation-enhanced",
     "displayName": "Markdown Navigation (Enhanced)",
     "description": "Clean Markdown outline (TOC) panel, without the # marks. Works in the text editor and in VS Code's visual Markdown Editor. Independent fork of AlanWalk's Markdown Navigation, not affiliated with the original author.",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "icon": "resources/icon.png",
     "license": "MIT",
     "publisher": "junliurt",
