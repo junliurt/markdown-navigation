@@ -2,7 +2,7 @@
     "name": "markdown-navigation-enhanced",
     "displayName": "Markdown Navigation (Enhanced)",
     "description": "Clean Markdown outline (TOC) panel, without the # marks. Works in the text editor and in VS Code's visual Markdown Editor. Independent fork of AlanWalk's Markdown Navigation, not affiliated with the original author.",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "icon": "resources/icon.png",
     "license": "MIT",
     "publisher": "junliurt",
@@ -50,9 +50,65 @@
                 {
                     "id": "markdownNavigationEnhanced",
                     "name": "%markdown_navigation_view_name%",
-                    "when": "resourceLangId == 'markdown' || resourceExtname == '.md' || resourceExtname == '.markdown'"
+                    "when": "resourceLangId == 'markdown' || resourceExtname == '.md' || resourceExtname == '.markdown'",
+                    "type": "webview"
                 }
             ]
+        },
+        "commands": [
+            {
+                "command": "markdownNavigationEnhanced.collapseAll",
+                "title": "%collapse_all%",
+                "icon": "$(collapse-all)",
+                "category": "Markdown Navigation"
+            },
+            {
+                "command": "markdownNavigationEnhanced.expandAll",
+                "title": "%expand_all%",
+                "icon": "$(expand-all)",
+                "category": "Markdown Navigation"
+            }
+        ],
+        "menus": {
+            "view/title": [
+                {
+                    "command": "markdownNavigationEnhanced.expandAll",
+                    "when": "view == markdownNavigationEnhanced",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "markdownNavigationEnhanced.collapseAll",
+                    "when": "view == markdownNavigationEnhanced",
+                    "group": "navigation@2"
+                }
+            ],
+            "commandPalette": [
+                {
+                    "command": "markdownNavigationEnhanced.collapseAll",
+                    "when": "false"
+                },
+                {
+                    "command": "markdownNavigationEnhanced.expandAll",
+                    "when": "false"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "Markdown Navigation (Enhanced)",
+            "properties": {
+                "markdownNavigationEnhanced.fontFamily": {
+                    "type": "string",
+                    "default": "",
+                    "markdownDescription": "%config_font_family%"
+                },
+                "markdownNavigationEnhanced.fontSize": {
+                    "type": "number",
+                    "default": 13,
+                    "minimum": 9,
+                    "maximum": 24,
+                    "markdownDescription": "%config_font_size%"
+                }
+            }
         }
     },
     "scripts": {

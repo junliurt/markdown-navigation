@@ -2,6 +2,22 @@
 
 All notable changes to this extension are documented in this file.
 
+## [2.1.0] - 2026-12-07
+
+### Added
+- "You are here" highlight: the current section is highlighted with an accent bar.
+  In the Text Editor it follows the cursor and scrolling; in the Markdown Editor it follows the place being edited
+  and the clicked heading (VS Code shares no cursor or scroll position for the Markdown Editor).
+- Follow-along: the panel scrolls to keep the highlighted heading in view; inside a collapsed section,
+  the section is highlighted instead.
+- Collapse All / Expand All buttons in the panel title bar. Collapsed sections are remembered per file.
+- Settings `markdownNavigationEnhanced.fontFamily` and `markdownNavigationEnhanced.fontSize`.
+- Keyboard navigation in the panel (arrows, Home/End, Left/Right to fold, Enter to jump).
+
+### Changed
+- The panel is now a webview with its own typography: clean system font by default, semibold top-level sections,
+  muted deeper levels, theme colours from VS Code.
+
 ## [2.0.0] - 2026-12-07
 
 First release of "Markdown Navigation (Enhanced)", an independent fork of AlanWalk's Markdown Navigation 1.0.3.

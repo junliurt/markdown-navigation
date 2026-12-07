@@ -1,3 +1,7 @@
 {
-    "markdown_navigation_view_name":"Markdown 导航"
+    "markdown_navigation_view_name": "Markdown 导航",
+    "collapse_all": "全部折叠",
+    "expand_all": "全部展开",
+    "config_font_family": "标题面板使用的字体。留空则使用简洁的系统字体（已安装 Inter 时优先使用 Inter，否则使用 Segoe UI、苹方等）。示例：`\"Georgia\", serif`。",
+    "config_font_size": "标题面板的字号（像素）。"
 }

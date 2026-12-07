@@ -6,6 +6,7 @@ class Uri {
     constructor(path) { this.path = path; this.scheme = 'file'; }
     toString() { return 'file://' + this.path; }
     static file(p) { return new Uri(p); }
+    static joinPath(base, ...parts) { return new Uri([base.path, ...parts].join('/')); }
 }
 class Position { constructor(line, character) { this.line = line; this.character = character; } }
 class Selection {

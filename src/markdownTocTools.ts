@@ -3,7 +3,6 @@
 import * as vscode from 'vscode';
 import { CodeBlockChecker } from './codeBlockChecker';
 import { MarkdownHeader } from './markdownHeader';
-import { MarkdownHeaderProvider } from './markdownHeaderProvider';
 
 const REGEXP_HEADER = /^(\#{1,6})\s*(.+)/;
 const REGEXP_SPECIAL_HEADER_1 = /^=+$/;
@@ -43,6 +42,24 @@ export function cleanTitle(text: string): string {
     return result.trim();
 }
 
+/** The line of the heading whose section contains `line`, or undefined if `line` is above the first heading. */
+export function headingLineAt(headings: MarkdownHeader[], line: number): number | undefined {
+    let found: number | undefined;
+    for (const h of headings) {
+        if (h.lineNum > line) {
+            break;
+        }
+        found = h.lineNum;
+    }
+    return found;
+}
+
+/** Where the panel shows the headings (the webview view, or a fake in tests). */
+export interface HeadingSink {
+    setHeadings(headings: MarkdownHeader[], sourceKey: string | undefined): void;
+    setActive(headingLine: number | undefined): void;
+}
+
 /** The markdown file whose headings the panel shows. `viewType` is set when a custom editor shows it. */
 interface Source {
     uri: vscode.Uri;
@@ -52,10 +69,13 @@ interface Source {
 
 export class MarkdownTocTools {
     private current: Source | undefined;
+    private headings: MarkdownHeader[] = [];
+    private lastLine: number | undefined;      // where the user is in the current file (cursor, scroll or edit)
+    private activeHeading: number | undefined; // heading line shown as "you are here"
     private updateId = 0;
     private changeTimer: ReturnType<typeof setTimeout> | undefined;
 
-    constructor(private markdownHeaderProvider: MarkdownHeaderProvider) { }
+    constructor(private sink: HeadingSink) { }
 
     /**
      * Which markdown file is in front? Reads the active editor TAB rather than activeTextEditor,
@@ -101,17 +121,73 @@ export class MarkdownTocTools {
         }
         if (source === null) {
             this.current = undefined;
-            this.markdownHeaderProvider.SetHeaderList([]);
+            this.headings = [];
+            this.lastLine = undefined;
+            this.activeHeading = undefined;
+            this.sink.setHeadings([], undefined);
+            this.sink.setActive(undefined);
             return;
         }
+        const sameFile = this.current?.uri.toString() === source.uri.toString();
         this.current = { uri: source.uri, viewType: source.viewType, viewColumn: source.viewColumn };
-        this.markdownHeaderProvider.SetHeaderList(MarkdownTocTools.GetHeaderList(source.doc));
+        this.headings = MarkdownTocTools.GetHeaderList(source.doc);
+        if (!sameFile) {
+            this.lastLine = this.textEditorPosition();
+        }
+        this.sink.setHeadings(this.headings, source.uri.toString());
+        // The panel was redrawn: always send the highlight, also "none", so no stale highlight remains.
+        this.activeHeading = this.lastLine === undefined ? undefined : headingLineAt(this.headings, this.lastLine);
+        this.sink.setActive(this.activeHeading);
     }
 
-    /** Refresh while typing, only for the file shown in the panel (debounced). */
+    /** Top of the visible area of the current file in a text editor, if it is shown in one. */
+    private textEditorPosition(): number | undefined {
+        if (!this.current || this.current.viewType) {
+            return undefined;
+        }
+        const uri = this.current.uri.toString();
+        const editor = vscode.window.visibleTextEditors.find(e => e.document.uri.toString() === uri);
+        return editor?.visibleRanges?.[0]?.start.line ?? editor?.selection?.active.line;
+    }
+
+    private isCurrent(uri: vscode.Uri): boolean {
+        return !!this.current && uri.toString() === this.current.uri.toString();
+    }
+
+    /** Remember where the user is, and move the "you are here" highlight if the section changed. */
+    private setLine(line: number | undefined) {
+        this.lastLine = line;
+        const heading = line === undefined ? undefined : headingLineAt(this.headings, line);
+        if (heading !== this.activeHeading) {
+            this.activeHeading = heading;
+            this.sink.setActive(heading);
+        }
+    }
+
+    /** Text Editor: the cursor moved. */
+    public onSelectionChanged(event: vscode.TextEditorSelectionChangeEvent) {
+        if (this.isCurrent(event.textEditor.document.uri) && event.selections.length > 0) {
+            this.setLine(event.selections[0].active.line);
+        }
+    }
+
+    /** Text Editor: the view scrolled. Like a reading outline, follow the top of the visible area. */
+    public onVisibleRangesChanged(event: vscode.TextEditorVisibleRangesChangeEvent) {
+        if (this.isCurrent(event.textEditor.document.uri) && event.visibleRanges.length > 0) {
+            this.setLine(event.visibleRanges[0].start.line);
+        }
+    }
+
+    /**
+     * The file changed (typing in the Text Editor or in the Markdown Editor). Refresh the list (debounced),
+     * and highlight the section being edited: for the Markdown Editor this is the only position VS Code shares.
+     */
     public onDocumentChanged(event: vscode.TextDocumentChangeEvent) {
-        if (!this.current || event.document.uri.toString() !== this.current.uri.toString()) {
+        if (!this.isCurrent(event.document.uri)) {
             return;
+        }
+        if (event.contentChanges.length > 0) {
+            this.lastLine = event.contentChanges[0].range.start.line;
         }
         if (this.changeTimer) {
             clearTimeout(this.changeTimer);
@@ -125,6 +201,7 @@ export class MarkdownTocTools {
         if (!cur) {
             return;
         }
+        this.setLine(lineNum);
         const selection = new vscode.Selection(lineNum, 0, lineNum, 0);
         if (!cur.viewType) {
             const editor = vscode.window.visibleTextEditors.find(e => e.document.uri.toString() === cur.uri.toString());

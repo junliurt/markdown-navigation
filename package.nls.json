@@ -1,3 +1,7 @@
 {
-    "markdown_navigation_view_name": "Markdown Navigation"
+    "markdown_navigation_view_name": "Markdown Navigation",
+    "collapse_all": "Collapse All",
+    "expand_all": "Expand All",
+    "config_font_family": "Font for the heading panel. Leave empty for a clean system font (Inter if installed, otherwise Segoe UI, San Francisco or Helvetica, with Chinese fallbacks). Example: `\"Georgia\", serif`.",
+    "config_font_size": "Font size of the heading panel, in pixels."
 }

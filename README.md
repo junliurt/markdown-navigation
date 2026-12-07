@@ -28,6 +28,21 @@ Markdown Navigation 1.0.3 shows clean headings, but with current VS Code it has 
 
 Like 1.0.3, this extension only **reads** your files. It does not insert a table of contents or number your headings.
 
+## Features
+
+- **Clean headings:** no `#` marks, no Markdown syntax; links show their text.
+- **Clear typography:** top-level sections in semibold, subsections regular, deeper levels smaller and muted.
+  Uses a clean system font by default (Inter if installed, otherwise Segoe UI, San Francisco or Helvetica,
+  with Chinese fallbacks). You can choose your own font and size.
+- **"You are here" highlight:** the section you are reading is highlighted, with an accent bar.
+  - In the **Text Editor** it follows your cursor and your scrolling.
+  - In the **Markdown Editor** it follows the place you are editing and the heading you clicked (see Limits).
+- **Follow-along:** the panel scrolls itself to keep the highlighted heading in view.
+  If that heading is inside a collapsed section, the section is highlighted instead.
+- **Collapse All / Expand All** buttons in the panel's title bar. Collapsed sections are remembered per file.
+- **Keyboard:** arrow keys move, Left/Right fold and unfold, Enter jumps.
+- Works in the Text Editor and in VS Code's visual **Markdown Editor**.
+
 ## Usage
 
 1. Open a `.md` file, in the text editor or in the Markdown Editor.
@@ -37,12 +52,22 @@ Like 1.0.3, this extension only **reads** your files. It does not insert a table
 **If you also have the original Markdown Navigation installed,** disable it (Extensions view → Markdown Navigation by
 AlanWalk → Disable). Otherwise you will see two panels with the same name.
 
+### Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `markdownNavigationEnhanced.fontFamily` | empty (clean system font) | Font for the panel, for example `"Georgia", serif` |
+| `markdownNavigationEnhanced.fontSize` | `13` | Font size in pixels (9–24) |
+
 Tip: if you also use the built-in **Outline**, you can hide its "abc" icons with the setting `outline.icons`.
 The `#` marks there cannot be switched off by a setting; see the issue above.
 
 ## Limits
 
 - This is a separate panel. It does not change VS Code's built-in Outline view.
+- **Markdown Editor highlight:** VS Code does not share the Markdown Editor's cursor or scroll position with
+  extensions. So there, the highlight follows only what the extension can see: the place you edit, and the heading
+  you click in the panel. Scrolling alone does not move it. (In the Text Editor, cursor and scrolling are both followed.)
 - While a Markdown **preview** is in front, the panel keeps the last list, and clicking a heading jumps in the editor, not in the preview.
 - Headings are found line by line (ATX `#` headings and setext `===` / `---` headings, skipping fenced code blocks).
   It is not a full CommonMark parser: for example, headings inside HTML blocks are still listed.
