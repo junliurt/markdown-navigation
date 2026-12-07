@@ -1,30 +1,32 @@
-# Markdown Navigation (Continued)
+# Markdown Navigation (Enhanced)
 
-A side panel that lists the headings of the Markdown file you are reading, as clean, clickable text
-(no `#` / `##` marks), like the outline in Typora. Click a heading to jump to it.
+A side panel that lists the headings of the Markdown file you are working on as clean, clickable text,
+without the `#` / `##` marks. Click a heading to jump to it.
 
-This is a maintained fork of [AlanWalk/markdown-navigation](https://github.com/AlanWalk/markdown-navigation)
-(MIT), which was last released in 2018 and is now archived. All credit for the original idea and code goes to Alan Walk.
-
-![screenshot](./resources/screenshot.png)
+This is an **independent fork** of [AlanWalk/markdown-navigation](https://github.com/AlanWalk/markdown-navigation)
+(MIT licence). It is not affiliated with the original author. All credit for the original idea and code goes to Alan Walk.
+The original was last released in April 2018 (version 1.0.3), and its GitHub repository has been archived since 2019.
 
 ## Why this fork?
 
-VS Code's built-in **Outline** view shows Markdown headings with their `#` marks
-(`## 1. Setup`, `### 1.1 Install`). That has been requested as a change since 2018
-([microsoft/vscode#53992](https://github.com/microsoft/vscode/issues/53992)) and is still open.
-The original Markdown Navigation extension showed clean headings, but it no longer worked well with current VS Code.
+VS Code's built-in **Outline** view shows Markdown headings with their `#` marks (`## 1. Setup`, `### 1.1 Install`).
+A request to remove them has been open since 2018
+([microsoft/vscode#53992](https://github.com/microsoft/vscode/issues/53992)).
+Markdown Navigation 1.0.3 shows clean headings, but with current VS Code it has several problems, listed below.
 
-## What's new in this fork
+## What was wrong in 1.0.3, and how this fork fixes it
 
-| | Original 1.0.3 | This fork |
-|---|---|---|
-| Works in VS Code's visual **Markdown Editor** (custom editor) | No: panel empty, clicking a heading threw an error | Yes: list filled, click jumps to the heading |
-| When the panel refreshes | Only on save / open | Also on tab switch and while typing (debounced) |
-| `---` horizontal rule after a blank line | Shown as an empty heading | Ignored (it is not a heading) |
-| Heading text | Raw: `[text](link)`, `**bold**`, `` `code` `` | Clean: `text`, `bold`, `code` |
-| Panel when a non-Markdown file is in front | Kept the old list | Emptied; a webview, terminal or chat in front keeps the list |
-| Tooling | TypeScript 2.6, deprecated `vscode` npm package | TypeScript 5 (strict), `@types/vscode`, `@vscode/vsce`, tests on plain Node |
+| # | Problem in 1.0.3 | What you saw | Cause | Fix in this fork |
+|---|---|---|---|---|
+| 1 | Did not work in VS Code's visual **Markdown Editor** | Empty panel. Clicking a heading did nothing and logged `TypeError: Cannot set properties of undefined (setting 'selection')` | It read only `vscode.window.activeTextEditor`. The Markdown Editor is a *custom text editor*, so `activeTextEditor` is `undefined` while it is in front | The panel reads the **active editor tab** (`TabInputText` or `TabInputCustom`) to find the file. Clicking a heading in the Markdown Editor uses `vscode.openWith` with a selection, so the editor jumps to that line |
+| 2 | Refreshed only when a file was **opened or saved** | After switching tabs, the panel kept the previous file's headings (or stayed empty) until you saved | It listened only to `onDidOpenTextDocument` and `onDidSaveTextDocument` | Also refreshes on tab switch (`tabGroups.onDidChangeTabs`), editor change, and while you type (debounced, 400 ms) |
+| 3 | A click could jump in the **wrong file** | With file A's headings listed and file B in front, clicking moved the cursor in file B | It always moved the cursor in whichever text editor was active | The panel remembers which file its list belongs to, and jumps in that file |
+| 4 | `---` lines listed as **empty headings** | Blank entries in the list | Any `---` line was taken as a heading underline (setext), even a horizontal rule after a blank line | `---` / `===` count as an underline only when the line above is plain text (not blank, not a heading, list item, quote or table row) |
+| 5 | **Raw Markdown** in heading labels | `[Blink.py](code/Blink.py)`, `**bold**`, `` `code` `` shown as typed | No clean-up of the heading text | Links show their text, bold markers and backticks are removed, closing `#`s are removed. Text inside backticks is kept exactly (`` `__init__` `` stays `__init__`) |
+| 6 | Panel showed headings while a **non-Markdown file** was in front | Old headings next to a `.py` file | No refresh on tab switch | A non-Markdown file empties the panel. A webview, terminal or chat in front keeps the list |
+| 7 | Outdated build tooling (for developers) | Did not build cleanly | TypeScript 2.6 and the deprecated `vscode` npm package | TypeScript 5 (strict), `@types/vscode`, `@vscode/vsce`. Unit tests run on plain Node with a mocked `vscode` module, on Linux, Windows and macOS (GitHub Actions) |
+
+Like 1.0.3, this extension only **reads** your files. It does not insert a table of contents or number your headings.
 
 ## Usage
 
@@ -32,15 +34,19 @@ The original Markdown Navigation extension showed clean headings, but it no long
 2. In the Explorer side bar, expand **Markdown Navigation**.
 3. Click a heading to jump to it.
 
-Tip: if you also use the built-in **Outline**, you can hide its "abc" icons with the setting
-`outline.icons` (Outline: Icons). The `#` marks there cannot be switched off by a setting; see the issue above.
+**If you also have the original Markdown Navigation installed,** disable it (Extensions view → Markdown Navigation by
+AlanWalk → Disable). Otherwise you will see two panels with the same name.
+
+Tip: if you also use the built-in **Outline**, you can hide its "abc" icons with the setting `outline.icons`.
+The `#` marks there cannot be switched off by a setting; see the issue above.
 
 ## Limits
 
 - This is a separate panel. It does not change VS Code's built-in Outline view.
+- While a Markdown **preview** is in front, the panel keeps the last list, and clicking a heading jumps in the editor, not in the preview.
 - Headings are found line by line (ATX `#` headings and setext `===` / `---` headings, skipping fenced code blocks).
   It is not a full CommonMark parser: for example, headings inside HTML blocks are still listed.
-- Requires VS Code 1.67 or later (the tab API).
+- Requires VS Code 1.67 or later (the tab API). Not available in vscode.dev / github.dev.
 
 ## Build from source
 
@@ -52,4 +58,4 @@ npx vsce package  # builds a .vsix you can install with "Extensions: Install fro
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Original work © 2018 Alan Walk; changes in this fork © 2026 the fork's contributors.
+MIT. See [LICENSE](LICENSE). Original work © 2018 Alan Walk; changes in this fork © 2026 junliurt.

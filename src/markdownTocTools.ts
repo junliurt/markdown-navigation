@@ -12,13 +12,35 @@ const REGEXP_SPECIAL_HEADER_2 = /^-+$/;
 const REGEXP_NOT_SETEXT_TEXT = /^\s*([-*+>|]|\d+\.)\s/;
 const REGEXP_MARKDOWN_EXT = /\.(md|mkd|mkdn|mdwn|mdown|markdown|markdn|mdtxt|mdtext)$/i;
 
-/** The heading text as a reader sees it: `[text](link)` -> `text`, no `**`, `__`, backticks or closing `#`s. */
-export function cleanTitle(text: string): string {
+/** Bold markers around text (`**bold**`, `__bold__`) -> `bold`. Unpaired markers stay, as they do when rendered. */
+function stripBold(text: string): string {
     return text
-        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/\*\*|__|`/g, '')
+        .replace(/\*\*(?=\S)(.*?\S)\*\*/g, '$1')
+        .replace(/__(?=\S)(.*?\S)__/g, '$1');
+}
+
+/**
+ * The heading text as a reader sees it: `[text](link)` -> `text`, bold markers removed, backticks removed,
+ * closing `#`s removed. Text inside a code span is kept exactly, so `` `__init__` `` stays `__init__`.
+ */
+export function cleanTitle(text: string): string {
+    const source = text
         .replace(/\s+#+\s*$/, '')
-        .trim();
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
+    const codeSpan = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g;
+    let result = '';
+    let last = 0;
+    let match: RegExpExecArray | null;
+    while ((match = codeSpan.exec(source)) !== null) {
+        let code = match[2];
+        if (code.length > 2 && code.startsWith(' ') && code.endsWith(' ')) {
+            code = code.slice(1, -1); // CommonMark: one space of padding is not part of the code
+        }
+        result += stripBold(source.slice(last, match.index)) + code;
+        last = match.index + match[0].length;
+    }
+    result += stripBold(source.slice(last));
+    return result.trim();
 }
 
 /** The markdown file whose headings the panel shows. `viewType` is set when a custom editor shows it. */

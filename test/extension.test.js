@@ -44,6 +44,31 @@ test('headings: clean titles, setext headings, no rules or code-block lines', ()
 test('cleanTitle removes link syntax, bold, code marks and closing hashes', () => {
     assert.strictEqual(cleanTitle('[A](#a) **B** `C` __D__ ##'), 'A B C D');
     assert.strictEqual(cleanTitle('![img](x.png) text'), 'img text');
+    assert.strictEqual(cleanTitle('6.3 Code: [`Blink.py`](code/Blink.py)'), '6.3 Code: Blink.py');
+});
+
+test('cleanTitle keeps text inside code spans exactly', () => {
+    assert.strictEqual(cleanTitle('The `__init__` method'), 'The __init__ method');
+    assert.strictEqual(cleanTitle('`a ** b` and **bold**'), 'a ** b and bold');
+    assert.strictEqual(cleanTitle('``use `x` here``'), 'use `x` here');
+    assert.strictEqual(cleanTitle('snake_case_name and 2 ** 3'), 'snake_case_name and 2 ** 3');
+});
+
+test('clicking a heading jumps in the file the list came from, not in another open file', async () => {
+    const { tools } = setup();
+    const otherUri = vscode.Uri.file('/docs/other.md');
+    const otherDoc = makeDoc(otherUri, '# Other', 'markdown');
+    const mk = doc => ({ document: doc, selection: undefined, revealRange() { } });
+    const mdEditor = mk(mdDoc), otherEditor = mk(otherDoc);
+    state.textDocuments = [mdDoc, otherDoc];
+    state.visibleTextEditors = [otherEditor, mdEditor];
+    state.activeTab = { input: new vscode.TabInputText(mdUri), group: { viewColumn: 1 } };
+    await tools.updateToc();
+    state.activeTab = { input: { viewType: 'webview' }, group: { viewColumn: 2 } }; // e.g. a preview or chat in front
+    await tools.updateToc();
+    await tools.revealLine(13);
+    assert.strictEqual(mdEditor.selection.start.line, 13);
+    assert.strictEqual(otherEditor.selection, undefined);
 });
 
 test('Markdown Editor (custom editor) tab: list is filled, click jumps via vscode.openWith', async () => {

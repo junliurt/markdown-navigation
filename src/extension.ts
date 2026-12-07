@@ -4,8 +4,8 @@ import * as vscode from 'vscode';
 import { MarkdownHeaderProvider } from './markdownHeaderProvider';
 import { MarkdownTocTools } from './markdownTocTools';
 
-export const VIEW_ID = 'markdownNavigationContinued';
-export const SELECT_HEADER_COMMAND = 'markdownNavigationContinued.selectHeader';
+export const VIEW_ID = 'markdownNavigationEnhanced';
+export const SELECT_HEADER_COMMAND = 'markdownNavigationEnhanced.selectHeader';
 
 export function activate(context: vscode.ExtensionContext) {
     const markdownHeaderProvider = new MarkdownHeaderProvider(SELECT_HEADER_COMMAND);

@@ -1,7 +1,7 @@
 {
-    "name": "markdown-navigation-continued",
-    "displayName": "Markdown Navigation (Continued)",
-    "description": "Clean, clickable heading panel for Markdown files, without the # marks. Works in the text editor and in VS Code's visual Markdown Editor. A maintained fork of AlanWalk's Markdown Navigation.",
+    "name": "markdown-navigation-enhanced",
+    "displayName": "Markdown Navigation (Enhanced)",
+    "description": "Clean Markdown outline (TOC) panel, without the # marks. Works in the text editor and in VS Code's visual Markdown Editor. Independent fork of AlanWalk's Markdown Navigation, not affiliated with the original author.",
     "version": "2.0.0",
     "icon": "resources/icon.png",
     "license": "MIT",
@@ -26,9 +26,10 @@
     },
     "keywords": [
         "markdown",
-        "toc",
-        "navigation",
+        "markdown navigation",
         "outline",
+        "toc",
+        "table of contents",
         "headings",
         "markdown editor"
     ],
@@ -40,14 +41,14 @@
     ],
     "activationEvents": [
         "onLanguage:markdown",
-        "onView:markdownNavigationContinued"
+        "onView:markdownNavigationEnhanced"
     ],
     "main": "./out/extension",
     "contributes": {
         "views": {
             "explorer": [
                 {
-                    "id": "markdownNavigationContinued",
+                    "id": "markdownNavigationEnhanced",
                     "name": "%markdown_navigation_view_name%",
                     "when": "resourceLangId == 'markdown' || resourceExtname == '.md' || resourceExtname == '.markdown'"
                 }
