@@ -7,7 +7,8 @@
     "license": "MIT",
     "publisher": "junliurt",
     "author": {
-        "name": "junliurt",
+        "name": "Jun Liu",
+        "email": "junliurt@gmail.com",
         "url": "https://github.com/junliurt"
     },
     "contributors": [
@@ -16,7 +17,7 @@
             "url": "https://alanwalk.github.io/"
         }
     ],
-    "homepage": "https://github.com/junliurt/markdown-navigation#readme",
+    "homepage": "https://github.com/junliurt/markdown-navigation",
     "repository": {
         "type": "git",
         "url": "https://github.com/junliurt/markdown-navigation.git"

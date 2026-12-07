@@ -12,6 +12,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # GitHub's hosted macOS runners are often unavailable ("not acquired ... capacity constraints").
+    # The macOS job still runs when a runner is free, but a missing runner does not fail the whole run.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
