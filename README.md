@@ -8,6 +8,9 @@ without the `#` / `##` marks. Click a heading to jump to it.
 This is an **independent fork** of [AlanWalk/markdown-navigation](https://github.com/AlanWalk/markdown-navigation)
 (MIT licence). It is not affiliated with the original author. All credit for the original idea and code goes to Alan Walk.
 The original was last released in April 2018 (version 1.0.3), and its GitHub repository has been archived since 2019.
+Since then VS Code has changed a lot, and version 1.0.3 now has errors with it (see
+[the table below](#what-was-wrong-in-103-and-how-this-fork-fixes-it)). Because the original is no longer maintained,
+and an archived repository cannot accept fixes, this fork exists to fix those errors and keep the extension working.
 
 ## Why this fork?
 
